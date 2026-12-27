@@ -1,0 +1,2344 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="nocturne">
+  <title>Nuestro Cuerpo, Tabernáculo de Dios — Explorador 3D</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/scrollama@3.2.0/build/scrollama.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* 1. Nocturne palette & style tokens */
+      --background: #0a101d;
+      --surface-container-low: #0e1626;
+      --surface-container: #111b2e;
+      --surface-container-high: #17243c;
+
+      --on-surface: #f2ece1;
+      --on-surface-variant: #9ba8bf;
+
+      --outline: #384d73;
+      --outline-variant: #21304d;
+
+      --primary: #dfaa5b;
+      --on-primary: #0a101d;
+      --primary-container: #2b261c;
+      --on-primary-container: #f5dcb0;
+      --secondary: #687a99;
+      --tertiary: #7cc4e8;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      --data-1: #dfaa5b;
+      --data-2: #7cc4e8;
+      --data-3: #52d19c;
+      --data-4: #e07a5f;
+      --data-context: #4a5d80;
+
+      --font-headline: 'EB Garamond', serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'JetBrains Mono', monospace;
+
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 9999px;
+
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-highlight: inset 0 1px 0 rgba(242, 236, 225, 0.05);
+      --brass-glow: radial-gradient(circle at 88% 12%, rgba(223, 170, 91, 0.09), transparent 48%);
+      --stage-backdrop: radial-gradient(circle at 50% 42%, rgba(23, 36, 60, 0.65), rgba(10, 16, 29, 0.98) 76%);
+      --hud-backdrop: rgba(14, 22, 38, 0.88);
+      --heading-tracking: -0.015em;
+      --label-tracking: 0.06em;
+      --sky-tint: color-mix(in srgb, var(--tertiary) 12%, transparent);
+      --brass-tint: color-mix(in srgb, var(--primary) 14%, transparent);
+      --mint-tint: color-mix(in srgb, var(--data-3) 12%, transparent);
+      --coral-tint: color-mix(in srgb, var(--data-4) 12%, transparent);
+
+      /* 2. Shared foundation tokens */
+      --positive: #52d19c;
+      --warning: #e07a5f;
+      --focus: #dfaa5b;
+
+      --display-size: clamp(2.6rem, 1.45rem + 4.2vw, 4.75rem);
+      --headline-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+      --subhead-size: clamp(1.2rem, 1.05rem + 0.5vw, 1.45rem);
+      --body-size: clamp(1.03rem, 0.98rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.62;
+      scroll-behavior: smooth;
+    }
+    header { position: static !important; }
+    button, input, select, textarea { font-family: inherit; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Layout container — no block-axis overflow on sticky ancestors */
+    .wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 var(--space-lg);
+      overflow-x: clip;
+    }
+
+    /* Typography */
+    h1, h2, h3 {
+      font-family: var(--font-headline);
+      font-weight: 500;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.08;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    p {
+      margin: 0;
+      max-width: 65ch;
+      color: var(--on-surface);
+    }
+    .italic-brass {
+      font-style: italic;
+      font-weight: 400;
+      color: var(--primary);
+    }
+    .coord-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--tertiary);
+    }
+    .deck-brass {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    /* Nocturne panels */
+    .panel {
+      background: var(--surface-container);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+    .panel-low {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--sky-tint);
+      color: var(--tertiary);
+      border: 1px solid color-mix(in srgb, var(--tertiary) 35%, transparent);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      line-height: 1.2;
+    }
+    .badge-brass {
+      background: var(--brass-tint);
+      color: var(--primary);
+      border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+    }
+    .badge-mint {
+      background: var(--mint-tint);
+      color: var(--data-3);
+      border-color: color-mix(in srgb, var(--data-3) 35%, transparent);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      cursor: pointer;
+      border: var(--hairline-strong);
+      background: transparent;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover {
+      background: var(--surface-container-high);
+      box-shadow: var(--panel-highlight);
+    }
+    .btn:active {
+      transform: translateY(1px);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover {
+      background: var(--on-primary-container);
+      color: var(--on-primary);
+    }
+    .btn.is-active {
+      background: var(--brass-tint);
+      color: var(--primary);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+    }
+
+    /* Hero section */
+    .hero-header {
+      background-color: var(--background);
+      background-image: var(--brass-glow);
+      border-bottom: var(--hairline);
+      padding: var(--space-2xl) 0 var(--space-xl);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+      gap: var(--space-xl);
+      align-items: end;
+    }
+    .hero-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .hero-header h1 {
+      font-size: var(--display-size);
+    }
+    .hero-lede {
+      font-size: var(--subhead-size);
+      color: var(--on-surface-variant);
+      line-height: 1.5;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+      margin-top: var(--space-xs);
+    }
+
+    /* Foundation cards */
+    .foundation-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .foundation-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .foundation-card p {
+      font-size: 0.96rem;
+      color: var(--on-surface-variant);
+    }
+    .analogy-note {
+      margin-top: var(--space-lg);
+      padding: var(--space-md) var(--space-lg);
+      background: var(--surface-container-low);
+      border-left: 3px solid var(--primary);
+      border-top: var(--hairline);
+      border-right: var(--hairline);
+      border-bottom: var(--hairline);
+      border-radius: var(--rounded);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      align-items: center;
+    }
+    .analogy-note p {
+      color: var(--on-surface-variant);
+      font-size: 0.94rem;
+      max-width: 72ch;
+    }
+
+    /* Overview 3-zone strip */
+    .zone-overview {
+      padding: var(--space-xl) 0;
+      border-bottom: var(--hairline);
+    }
+    .section-head {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-lg);
+    }
+    .section-head h2 {
+      font-size: var(--headline-size);
+    }
+    .zone-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .zone-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+    .zone-card:hover {
+      background: var(--surface-container-high);
+      transform: translateY(-2px);
+    }
+    .zone-card h3 {
+      font-size: 1.55rem;
+    }
+    .zone-card .zone-meta {
+      color: var(--on-surface-variant);
+      font-size: 0.95rem;
+    }
+
+    /* ══ PIN CORE — Sticky 3D Scrollytelling Architecture ═══════════════════════ */
+    .scrolly-intro {
+      padding-top: var(--space-xl);
+      padding-bottom: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+    .scrolly {
+      display: grid;
+      grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .scrolly-graphic {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: var(--space-md) 0;
+      margin: 0;
+      z-index: 2;
+    }
+    .steps {
+      padding: 18vh 0 28vh;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xl);
+    }
+    .step {
+      min-height: 68vh;
+      display: grid;
+      align-content: center;
+    }
+
+    /* 3D Observation Well inside sticky figure */
+    .stage-frame {
+      position: relative;
+      width: 100%;
+      height: calc(100vh - var(--space-xl));
+      max-height: 760px;
+      min-height: 460px;
+      background: var(--background);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .stage-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border-bottom: var(--hairline);
+      z-index: 4;
+    }
+    .stage-status {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-width: 0;
+    }
+    .stage-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .canvas-well {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 280px;
+      background-color: var(--background);
+      background-image: var(--stage-backdrop);
+      cursor: grab;
+      touch-action: none;
+    }
+    .canvas-well:active {
+      cursor: grabbing;
+    }
+    #tabernacle-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Preset camera rail floating cleanly at bottom-left / bottom of canvas */
+    .camera-presets {
+      position: absolute;
+      top: var(--space-sm);
+      left: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      z-index: 3;
+      pointer-events: auto;
+    }
+    .preset-pill {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--hud-backdrop);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .preset-pill:hover {
+      color: var(--on-surface);
+      background: var(--surface-container-high);
+    }
+    .preset-pill.is-selected {
+      color: var(--on-primary);
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .orbit-hint {
+      position: absolute;
+      top: var(--space-sm);
+      right: var(--space-sm);
+      padding: 0.25rem 0.55rem;
+      background: var(--hud-backdrop);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      pointer-events: none;
+    }
+
+    /* Inspector dock at bottom of 3D frame */
+    .inspector-dock {
+      background: var(--surface-container);
+      border-top: var(--hairline);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: center;
+      z-index: 4;
+    }
+    .inspector-body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-width: 0;
+    }
+    .inspector-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .inspector-title {
+      font-family: var(--font-headline);
+      font-size: 1.35rem;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+    .inspector-desc {
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+      line-height: 1.48;
+      max-width: 60ch;
+    }
+    .inspector-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    /* Narrative step cards */
+    .step-card {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      opacity: 0.45;
+      transform: translateY(6px);
+      transition: opacity var(--dur-long) var(--ease-out),
+                  transform var(--dur-long) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+    .step.is-active .step-card {
+      opacity: 1;
+      transform: none;
+      background: var(--surface-container);
+      box-shadow: var(--panel-highlight), inset 3px 0 0 var(--primary);
+    }
+    .step-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .step-card h3 {
+      font-size: clamp(1.55rem, 1.25rem + 1vw, 2.05rem);
+    }
+    .step-card p {
+      color: var(--on-surface-variant);
+      font-size: 1rem;
+    }
+    .furniture-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      margin-top: var(--space-xs);
+    }
+    .furniture-item {
+      padding: var(--space-md);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .furniture-item-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .furniture-name {
+      font-family: var(--font-headline);
+      font-size: 1.25rem;
+      color: var(--on-surface);
+    }
+    .reflection-callout {
+      padding: var(--space-md);
+      background: var(--primary-container);
+      border-left: 3px solid var(--primary);
+      border-radius: var(--rounded);
+      color: var(--on-primary-container);
+      font-size: 0.96rem;
+    }
+    .reflection-callout strong {
+      display: block;
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: var(--space-xs);
+    }
+
+    /* Post-scrolly synthesis, personal application, and prayer */
+    .post-section {
+      padding: var(--space-2xl) 0;
+      border-top: var(--hairline);
+    }
+    .application-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-lg);
+      margin-top: var(--space-lg);
+    }
+    .app-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .app-card h3 {
+      font-size: 1.5rem;
+    }
+    .app-card p {
+      color: var(--on-surface-variant);
+      font-size: 0.98rem;
+    }
+
+    .unity-banner {
+      margin-top: var(--space-xl);
+      padding: var(--space-xl);
+      background-color: var(--surface-container);
+      background-image: var(--brass-glow);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+      gap: var(--space-xl);
+      align-items: center;
+    }
+    .unity-banner h2 {
+      font-size: var(--headline-size);
+      margin-bottom: var(--space-sm);
+    }
+    .unity-quote {
+      padding: var(--space-lg);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      font-family: var(--font-headline);
+      font-style: italic;
+      font-size: 1.35rem;
+      line-height: 1.4;
+      color: var(--on-primary-container);
+    }
+    .unity-quote cite {
+      display: block;
+      margin-top: var(--space-sm);
+      font-family: var(--font-label);
+      font-style: normal;
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    /* Interactive Prayer & Vigil Reflection */
+    .prayer-section {
+      padding: var(--space-2xl) 0 var(--space-3xl);
+      border-top: var(--hairline);
+    }
+    .prayer-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: var(--space-xl);
+      align-items: start;
+      margin-top: var(--space-lg);
+    }
+    .prayer-lines {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .prayer-line {
+      padding: var(--space-md) var(--space-lg);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      font-family: var(--font-headline);
+      font-size: 1.32rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-short) var(--ease-out),
+                  color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+    .prayer-line:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .prayer-line.is-focused {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      box-shadow: inset 3px 0 0 var(--primary);
+    }
+    .prayer-tag {
+      display: block;
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--tertiary);
+      margin-bottom: var(--space-xs);
+    }
+    .prayer-guide-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .prayer-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    /* Fallback SVG stage if WebGL unavailable */
+    .webgl-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: var(--space-lg);
+      background: var(--background);
+    }
+    .webgl-fallback.is-visible {
+      display: grid;
+    }
+
+    footer {
+      border-top: var(--hairline);
+      padding: var(--space-xl) 0;
+      color: var(--on-surface-variant);
+      font-size: 0.88rem;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      align-items: center;
+    }
+
+    /* Responsive layout shifts */
+    @media (max-width: 960px) {
+      .hero-grid,
+      .foundation-grid,
+      .scrolly,
+      .unity-banner,
+      .prayer-layout {
+        grid-template-columns: 1fr;
+      }
+      .scrolly-graphic {
+        height: 58vh;
+        min-height: 400px;
+        padding: var(--space-sm) 0;
+        background: var(--background);
+      }
+      .stage-frame {
+        height: 100%;
+        min-height: 360px;
+      }
+      .steps {
+        padding: 4vh 0 12vh;
+      }
+      .step {
+        min-height: auto;
+      }
+      .inspector-dock {
+        grid-template-columns: 1fr;
+        gap: var(--space-sm);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .wrap {
+        padding: 0 var(--space-md);
+      }
+      .hero-header {
+        padding: var(--space-xl) 0 var(--space-lg);
+      }
+      .scrolly-graphic {
+        height: 56vh;
+        min-height: 340px;
+      }
+      .orbit-hint {
+        display: none;
+      }
+      .step-card {
+        padding: var(--space-lg);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="hero-header">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div class="hero-title-group">
+          <span class="coord-label">VIGILIA · 1 CORINTIOS 6:19 • 1 TESALONICENSES 5:23</span>
+          <h1>Nuestro Cuerpo, <span class="italic-brass">Tabernáculo</span> de Dios</h1>
+          <p class="hero-lede">
+            Una exploración interactiva en 3D sobre espíritu, alma y cuerpo: cómo la arquitectura sagrada del Tabernáculo ilumina una vida rendida íntegramente delante de Dios.
+          </p>
+          <div class="hero-actions">
+            <a href="#recorrido-3d" class="btn btn-primary">
+              <i data-lucide="compass" style="width:16px;height:16px;"></i>
+              Iniciar recorrido 3D
+            </a>
+            <a href="#oracion-vigilia" class="btn">
+              <i data-lucide="flame" style="width:16px;height:16px;"></i>
+              Momento de oración
+            </a>
+          </div>
+        </div>
+
+        <div class="foundation-grid">
+          <article class="panel foundation-card">
+            <span class="deck-brass">1 Corintios 6:19</span>
+            <h3>Templo del Espíritu</h3>
+            <p>Nuestro cuerpo es templo del Espíritu Santo. Por eso, nuestra manera de vivir también puede honrar a Dios.</p>
+          </article>
+          <article class="panel foundation-card">
+            <span class="deck-brass">1 Tesalonicenses 5:23</span>
+            <h3>Todo nuestro ser</h3>
+            <p>Pablo menciona espíritu, alma y cuerpo, y pide que todo nuestro ser sea guardado irreprensible.</p>
+          </article>
+        </div>
+      </div>
+
+      <div class="analogy-note">
+        <p>
+          <strong style="color:var(--on-surface);">Idea central:</strong> Así como el tabernáculo tenía espacios diferenciados, usamos esta imagen para reflexionar sobre las dimensiones de nuestra vida delante de Dios.
+          <em>Nota: esta es una analogía devocional para enseñar; la Biblia no establece una equivalencia literal entre cada mueble del tabernáculo y las partes del ser humano.</em>
+        </p>
+        <span class="badge badge-brass">Analogía devocional</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="zone-overview">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="coord-label">03 · La imagen del tabernáculo</span>
+        <h2>Tres espacios, una vida rendida a Dios</h2>
+      </div>
+      <div class="zone-cards">
+        <button type="button" class="panel zone-card" onclick="jumpToZone('atrio')">
+          <span class="badge">01 · Atrio</span>
+          <h3>Cuerpo — Lo visible</h3>
+          <p class="zone-meta">El espacio abierto exterior: nuestras acciones cotidianas, entrega como sacrificio vivo y limpieza por la Palabra.</p>
+        </button>
+        <button type="button" class="panel zone-card" onclick="jumpToZone('santo')">
+          <span class="badge badge-brass">02 · Lugar Santo</span>
+          <h3>Alma — Mente, emociones y voluntad</h3>
+          <p class="zone-meta">El interior iluminado del santuario: donde enfrentamos decisiones, pensamientos y sentimientos delante de Dios.</p>
+        </button>
+        <button type="button" class="panel zone-card" onclick="jumpToZone('santisimo')">
+          <span class="badge badge-mint">03 · Lugar Santísimo</span>
+          <h3>Espíritu — Comunión con Dios</h3>
+          <p class="zone-meta">La morada más íntima tras el velo rasgado: acceso abierto en Cristo para vivir en comunión con Su presencia.</p>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <main class="wrap" id="recorrido-3d">
+    <div class="scrolly-intro">
+      <div class="section-head" style="margin-bottom:0;">
+        <span class="coord-label">Explorador tridimensional interactivo</span>
+        <h2>Recorre los tres espacios del Tabernáculo</h2>
+      </div>
+      <span class="coord-label" style="color:var(--on-surface-variant);">Desplázate o haz clic en cada mueble 3D para inspeccionarlo</span>
+    </div>
+
+    <section class="scrolly" aria-label="Recorrido interactivo en 3D del Tabernáculo">
+      <figure class="scrolly-graphic">
+        <div class="stage-frame">
+          <div class="stage-topbar">
+            <div class="stage-status">
+              <span class="badge badge-brass" id="hud-zone-badge">Vista general</span>
+              <span class="coord-label" id="hud-step-coord" style="color:var(--on-surface-variant);">Paso 1 / 7</span>
+            </div>
+            <div class="stage-controls">
+              <button type="button" class="btn btn-sm" id="btn-toggle-veil" onclick="toggleVeil()" aria-pressed="false">
+                <i data-lucide="sparkles" style="width:14px;height:14px;"></i>
+                <span id="btn-veil-label">Rasgar el velo</span>
+              </button>
+              <button type="button" class="btn btn-sm is-active" id="btn-toggle-cutaway" onclick="toggleCutaway()" aria-pressed="true">
+                <i data-lucide="layers" style="width:14px;height:14px;"></i>
+                <span>Corte abierto</span>
+              </button>
+              <button type="button" class="btn btn-sm" id="btn-reset-cam" onclick="resetCameraView()" title="Restablecer ángulo de cámara">
+                <i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i>
+                <span>Vista inicial</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="canvas-well" id="canvas-well">
+            <canvas id="tabernacle-canvas" aria-label="Modelo 3D interactivo del Tabernáculo"></canvas>
+
+            <div class="camera-presets" role="group" aria-label="Zonas del Tabernáculo">
+              <button type="button" class="preset-pill is-selected" data-preset="overview" onclick="selectPreset('overview')">General</button>
+              <button type="button" class="preset-pill" data-preset="atrio" onclick="selectPreset('atrio')">01 Atrio</button>
+              <button type="button" class="preset-pill" data-preset="santo" onclick="selectPreset('santo')">02 Lugar Santo</button>
+              <button type="button" class="preset-pill" data-preset="velo" onclick="selectPreset('velo')">El Velo</button>
+              <button type="button" class="preset-pill" data-preset="santisimo" onclick="selectPreset('santisimo')">03 Santísimo</button>
+            </div>
+
+            <div class="orbit-hint">Arrastra para rotar · Rueda para zoom · Clic en un mueble</div>
+
+            <div class="webgl-fallback" id="webgl-fallback">
+              <svg viewBox="0 0 640 240" width="100%" height="100%" style="max-height:240px;" aria-hidden="true">
+                <rect x="20" y="20" width="600" height="200" fill="none" stroke="var(--outline)" stroke-width="2" rx="4"/>
+                <rect x="40" y="45" width="320" height="150" fill="none" stroke="var(--outline-variant)" stroke-width="1.5" stroke-dasharray="4 4"/>
+                <rect x="360" y="45" width="240" height="150" fill="var(--surface-container)" stroke="var(--primary)" stroke-width="2"/>
+                <line x1="485" y1="45" x2="485" y2="195" stroke="var(--tertiary)" stroke-width="2" stroke-dasharray="6 4"/>
+                <circle cx="130" cy="120" r="18" fill="var(--data-4)" opacity="0.8"/>
+                <circle cx="240" cy="120" r="14" fill="var(--tertiary)" opacity="0.8"/>
+                <circle cx="420" cy="80" r="8" fill="var(--primary)"/>
+                <circle cx="420" cy="160" r="8" fill="var(--primary)"/>
+                <circle cx="455" cy="120" r="7" fill="var(--primary)"/>
+                <rect x="530" y="102" width="38" height="36" fill="var(--primary)" rx="2"/>
+                <text x="190" y="212" fill="var(--on-surface-variant)" font-size="11" font-family="monospace" text-anchor="middle">ATRIO (CUERPO)</text>
+                <text x="422" y="212" fill="var(--primary)" font-size="11" font-family="monospace" text-anchor="middle">LUGAR SANTO</text>
+                <text x="545" y="212" fill="var(--data-3)" font-size="11" font-family="monospace" text-anchor="middle">SANTÍSIMO</text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="inspector-dock" id="inspector-dock">
+            <div class="inspector-body">
+              <div class="inspector-head">
+                <span class="coord-label" id="inspector-zone">Tabernáculo completo</span>
+                <span class="inspector-title" id="inspector-title">Tres espacios, una vida rendida</span>
+                <span class="badge" id="inspector-verse">1 Ts 5:23</span>
+              </div>
+              <p class="inspector-desc" id="inspector-desc">
+                Haz clic en cualquier mueble del modelo 3D (Altar, Lavacro, Candelabro, Mesa del Pan, Incienso, Velo o Arca) para enfocarlo y leer su enseñanza.
+              </p>
+            </div>
+            <div class="inspector-actions">
+              <button type="button" class="btn btn-sm" onclick="cycleItem(-1)" title="Mueble anterior">
+                <i data-lucide="chevron-left" style="width:15px;height:15px;"></i>
+              </button>
+              <button type="button" class="btn btn-sm" onclick="cycleItem(1)" title="Siguiente mueble">
+                <i data-lucide="chevron-right" style="width:15px;height:15px;"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </figure>
+
+      <div class="steps" id="steps"></div>
+    </section>
+  </main>
+
+  <section class="post-section">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="coord-label">08 · Aplicación personal</span>
+        <h2>¿Dónde está puesta mi atención?</h2>
+      </div>
+
+      <div class="application-grid">
+        <article class="panel app-card">
+          <span class="badge">1 Samuel 16:7</span>
+          <h3>No solo apariencia</h3>
+          <p>No basta con cuidar lo externo; Dios también mira el corazón.</p>
+        </article>
+        <article class="panel app-card">
+          <span class="badge badge-brass">Juan 4:23</span>
+          <h3>No solo rutina</h3>
+          <p>Orar y leer son esenciales, pero buscamos una relación sincera con Dios.</p>
+        </article>
+        <article class="panel app-card">
+          <span class="badge badge-mint">1 Tesalonicenses 5:23</span>
+          <h3>Una vida entera</h3>
+          <p>Espíritu, alma y cuerpo: todo nuestro ser responde al amor de Dios. La meta no es dividirnos, sino rendir toda nuestra vida al Señor.</p>
+        </article>
+      </div>
+
+      <div class="unity-banner">
+        <div>
+          <span class="deck-brass">09 · Síntesis</span>
+          <h2>Dios quiere toda tu vida</h2>
+          <p style="color:var(--on-surface-variant);">
+            Que tu espíritu busque a Dios, que tu alma sea transformada, y que tu cuerpo refleje esa entrega.
+          </p>
+        </div>
+        <blockquote class="unity-quote">
+          “Y el mismo Dios de paz os santifique por completo…”
+          <cite>1 Tesalonicenses 5:23</cite>
+        </blockquote>
+      </div>
+    </div>
+  </section>
+
+  <section class="prayer-section" id="oracion-vigilia">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="coord-label">10 · Momento de oración · Cierre para la vigilia</span>
+        <h2>Oremos delante de Su presencia</h2>
+      </div>
+
+      <div class="prayer-layout">
+        <div class="prayer-lines" id="prayer-lines" role="list" aria-label="Peticiones de oración de la vigilia">
+          <button type="button" class="prayer-line is-focused" data-prayer-idx="0" onclick="focusPrayerLine(0)">
+            <span class="prayer-tag">01 · Cuerpo y acciones (Atrio)</span>
+            Señor, te entregamos nuestro cuerpo y nuestras acciones.
+          </button>
+          <button type="button" class="prayer-line" data-prayer-idx="1" onclick="focusPrayerLine(1)">
+            <span class="prayer-tag">02 · Mente y motivaciones (Lugar Santo)</span>
+            Renueva nuestra mente, sana nuestras motivaciones y guía nuestras decisiones.
+          </button>
+          <button type="button" class="prayer-line" data-prayer-idx="2" onclick="focusPrayerLine(2)">
+            <span class="prayer-tag">03 · Comunión en Cristo (Lugar Santísimo)</span>
+            Enséñanos a vivir en comunión contigo por medio de Jesucristo.
+          </button>
+          <button type="button" class="prayer-line" data-prayer-idx="3" onclick="focusPrayerLine(3)">
+            <span class="prayer-tag">04 · Entrega integral</span>
+            Que todo nuestro ser te honre cada día.
+          </button>
+        </div>
+
+        <aside class="panel prayer-guide-panel">
+          <span class="deck-brass">Santiago 4:8</span>
+          <h3 style="font-size:1.65rem;">“Acercaos a Dios, y él se acercará a vosotros.”</h3>
+          <p id="prayer-reflection-note" style="color:var(--on-surface-variant);">
+            Al recorrer cada petición, recuerda el camino del Tabernáculo: desde el altar exterior hasta la intimidad del Lugar Santísimo abierta por Jesús.
+          </p>
+          <div class="prayer-controls">
+            <button type="button" class="btn btn-primary" onclick="stepPrayer(1)">
+              <span>Siguiente petición</span>
+              <i data-lucide="arrow-right" style="width:15px;height:15px;"></i>
+            </button>
+            <button type="button" class="btn" onclick="scrollBackTo3D()">
+              <i data-lucide="box" style="width:15px;height:15px;"></i>
+              <span>Volver al modelo 3D</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <span>Fuente devocional: <em>Nuestro Cuerpo, Tabernáculo de Dios</em> (Vigilia — 1 Co 6:19; 1 Ts 5:23).</span>
+      <span class="coord-label" style="color:var(--on-surface-variant);">Modelo 3D procedural en WebGL · Three.js</span>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. SOURCE-GROUNDED DATA (Spanish, using backtick literals)
+    // =========================================================================
+    const ITEMS = {
+      overview: {
+        id: `overview`,
+        zone: `Tabernáculo completo`,
+        title: `Tres espacios, una vida rendida`,
+        verse: `1 Ts 5:23`,
+        desc: `Haz clic en cualquier mueble del modelo 3D (Altar, Lavacro, Candelabro, Mesa del Pan, Incienso, Velo o Arca) para enfocarlo y leer su enseñanza.`,
+        cam: { theta: 0.72, phi: 0.92, radius: 19.5, target: [-0.8, 0.9, 0] }
+      },
+      'altar-sacrificio': {
+        id: `altar-sacrificio`,
+        zone: `01 · Atrio (Cuerpo)`,
+        title: `Altar del Sacrificio`,
+        verse: `Romanos 12:1 · Gálatas 2:20`,
+        desc: `Presentarnos a Dios como sacrificio vivo. Rendimos nuestros deseos y orgullo, y aprendemos a vivir para Cristo.`,
+        cam: { theta: 0.62, phi: 1.02, radius: 7.5, target: [6.8, 0.9, 0] }
+      },
+      lavacro: {
+        id: `lavacro`,
+        zone: `01 · Atrio (Cuerpo)`,
+        title: `Lavacro de Bronce`,
+        verse: `Efesios 5:26 · Salmo 119:9`,
+        desc: `La limpieza apunta a una vida transformada por la Palabra. Dejamos que Dios examine y renueve nuestra manera de vivir.`,
+        cam: { theta: 0.78, phi: 0.98, radius: 6.4, target: [3.2, 0.9, 0] }
+      },
+      candelabro: {
+        id: `candelabro`,
+        zone: `02 · Lugar Santo (Alma)`,
+        title: `Candelabro de Oro`,
+        verse: `Salmo 119:105`,
+        desc: `La Palabra ilumina nuestros pensamientos y decisiones.`,
+        cam: { theta: 0.55, phi: 1.06, radius: 5.2, target: [-1.7, 1.1, 1.4] }
+      },
+      'mesa-pan': {
+        id: `mesa-pan`,
+        zone: `02 · Lugar Santo (Alma)`,
+        title: `Mesa del Pan`,
+        verse: `Juan 6:35`,
+        desc: `Nos alimentamos de Cristo, el Pan de Vida; buscamos comunión constante con Él.`,
+        cam: { theta: 1.18, phi: 1.04, radius: 5.4, target: [-1.7, 1.0, -1.4] }
+      },
+      'altar-incienso': {
+        id: `altar-incienso`,
+        zone: `02 · Lugar Santo (Alma)`,
+        title: `Altar del Incienso`,
+        verse: `Apocalipsis 8:3-4 · 1 Ts 5:17`,
+        desc: `La oración y la adoración expresan nuestra dependencia de Dios.`,
+        cam: { theta: 0.45, phi: 1.04, radius: 5.0, target: [-3.4, 1.0, 0] }
+      },
+      velo: {
+        id: `velo`,
+        zone: `Acceso a la Presencia`,
+        title: `El Velo se Rasgó`,
+        verse: `Mateo 27:51 · Hebreos 10:19–22`,
+        desc: `Por medio de Jesús tenemos libertad para acercarnos a Dios con corazón sincero y plena certidumbre de fe.`,
+        cam: { theta: 0.28, phi: 1.14, radius: 5.8, target: [-4.2, 1.4, 0] }
+      },
+      arca: {
+        id: `arca`,
+        zone: `03 · Lugar Santísimo (Espíritu)`,
+        title: `Arca del Pacto y Propiciatorio`,
+        verse: `Jer 31:33 · Ro 3:25 · 1 Co 3:16`,
+        desc: `La ley, el maná y la vara recuerdan pacto, provisión y dirección. El Propiciatorio señala la obra de Cristo; Su presencia hace morada en quienes le aman.`,
+        cam: { theta: 0.58, phi: 1.06, radius: 5.4, target: [-6.0, 1.25, 0] }
+      }
+    };
+
+    const ITEM_ORDER = [
+      `overview`,
+      `altar-sacrificio`,
+      `lavacro`,
+      `candelabro`,
+      `mesa-pan`,
+      `altar-incienso`,
+      `velo`,
+      `arca`
+    ];
+
+    const PRESETS = {
+      overview: { label: `Vista general`, item: `overview`, veil: false, cutaway: true },
+      atrio: { label: `01 · Atrio (Cuerpo)`, item: `altar-sacrificio`, cam: { theta: 0.72, phi: 0.98, radius: 11.2, target: [5.0, 0.9, 0] } },
+      santo: { label: `02 · Lugar Santo (Alma)`, item: `candelabro`, cam: { theta: 0.76, phi: 0.96, radius: 7.4, target: [-2.2, 1.1, 0] }, cutaway: true },
+      velo: { label: `El Velo se rasgó`, item: `velo`, veil: true, cutaway: true },
+      santisimo: { label: `03 · Santísimo (Espíritu)`, item: `arca`, veil: true, cutaway: true }
+    };
+
+    const STEPS = [
+      {
+        badge: `03 · Panorama`,
+        title: `Tres espacios, una vida rendida a Dios`,
+        body: `Al contemplar el Tabernáculo en perspectiva completa distinguimos tres áreas progresivas: el Atrio exterior, el Lugar Santo en el interior y el Lugar Santísimo en lo más profundo. Así reflexionamos sobre cuerpo, alma y espíritu delante de Dios.`,
+        preset: `overview`,
+        item: `overview`,
+        veil: false,
+        cutaway: true,
+        actionLabel: `Enfocar vista general`,
+        actionItem: `overview`
+      },
+      {
+        badge: `01 · Los Atrios · Cuerpo`,
+        title: `Altar del Sacrificio: lo que entregamos`,
+        body: `El Atrio representa lo visible de nuestra vida. Al entrar por la puerta oriental, lo primero es el Altar del Sacrificio: presentarnos a Dios como sacrificio vivo, rindiendo nuestros deseos y orgullo para aprender a vivir para Cristo.`,
+        verse: `Romanos 12:1 · Gálatas 2:20`,
+        preset: `atrio`,
+        item: `altar-sacrificio`,
+        veil: false,
+        cutaway: true,
+        actionLabel: `Inspeccionar Altar del Sacrificio`,
+        actionItem: `altar-sacrificio`
+      },
+      {
+        badge: `01 · Los Atrios · Cuerpo`,
+        title: `Lavacro de Bronce: vida examinada y limpia`,
+        body: `Entre el altar y el santuario se halla el Lavacro de Bronce. La limpieza apunta a una vida transformada por la Palabra, dejando que Dios examine y renueve nuestra manera de vivir.`,
+        verse: `Efesios 5:26 · Salmo 119:9`,
+        reflection: `¿Mis acciones cotidianas muestran que mi vida le pertenece a Dios?`,
+        preset: `atrio`,
+        item: `lavacro`,
+        veil: false,
+        cutaway: true,
+        actionLabel: `Inspeccionar Lavacro de Bronce`,
+        actionItem: `lavacro`
+      },
+      {
+        badge: `02 · El Lugar Santo · Alma`,
+        title: `Mente, emociones y voluntad iluminadas`,
+        body: `Dentro del santuario enfrentamos decisiones, pensamientos y sentimientos: necesitamos que Dios transforme nuestro interior. Tres muebles orientan nuestra alma:`,
+        furnishings: [
+          {
+            id: `candelabro`,
+            name: `Candelabro`,
+            verse: `Salmo 119:105`,
+            text: `La Palabra ilumina nuestros pensamientos y decisiones.`
+          },
+          {
+            id: `mesa-pan`,
+            name: `Mesa del Pan`,
+            verse: `Juan 6:35`,
+            text: `Nos alimentamos de Cristo, el Pan de Vida; buscamos comunión constante con Él.`
+          },
+          {
+            id: `altar-incienso`,
+            name: `Altar del Incienso`,
+            verse: `Apocalipsis 8:3-4 · 1 Ts 5:17`,
+            text: `La oración y la adoración expresan nuestra dependencia de Dios.`
+          }
+        ],
+        preset: `santo`,
+        item: `candelabro`,
+        veil: false,
+        cutaway: true
+      },
+      {
+        badge: `Acceso abierto en Cristo`,
+        title: `El velo se rasgó`,
+        body: `El velo separaba al pueblo de la presencia más íntima de Dios. En la cruz el velo se rasgó de arriba abajo: por medio de Jesús tenemos libertad para acercarnos a Dios con corazón sincero y plena certidumbre de fe.`,
+        verse: `Mateo 27:51 · Hebreos 10:19–22`,
+        preset: `velo`,
+        item: `velo`,
+        veil: true,
+        cutaway: true,
+        actionLabel: `Alternar apertura del Velo en 3D`,
+        toggleVeilAction: true
+      },
+      {
+        badge: `03 · El Lugar Santísimo · Espíritu`,
+        title: `Comunión con Dios y morada de Su presencia`,
+        body: `No se trata de que Dios esté limitado a un lugar, sino de vivir en comunión con Él por medio de Cristo. En el Lugar Santísimo convergen tres verdades:`,
+        furnishings: [
+          {
+            id: `arca`,
+            name: `Arca del Pacto`,
+            verse: `Jeremías 31:33 · 2 Corintios 3:3`,
+            text: `La ley, el maná y la vara recuerdan el pacto, la provisión y la dirección de Dios.`
+          },
+          {
+            id: `arca`,
+            name: `Propiciatorio`,
+            verse: `Romanos 3:25 · Hebreos 9:11-12`,
+            text: `La obra de Cristo abre el camino para acercarnos a Dios. Él es nuestra propiciación.`
+          },
+          {
+            id: `arca`,
+            name: `Presencia de Dios`,
+            verse: `1 Corintios 3:16 · Juan 14:23`,
+            text: `Dios hace morada en quienes le aman. Su presencia transforma toda nuestra vida.`
+          }
+        ],
+        preset: `santisimo`,
+        item: `arca`,
+        veil: true,
+        cutaway: true
+      },
+      {
+        badge: `09 · Integración`,
+        title: `La meta es rendir toda nuestra vida al Señor`,
+        body: `Con el velo abierto, la luz del Lugar Santísimo inunda todo el Tabernáculo: que tu espíritu busque a Dios, que tu alma sea transformada y que tu cuerpo refleje esa entrega cada día.`,
+        verse: `1 Tesalonicenses 5:23`,
+        preset: `overview`,
+        item: `overview`,
+        veil: true,
+        cutaway: true,
+        camOverride: { theta: 0.85, phi: 0.88, radius: 18.2, target: [-1.2, 1.0, 0] },
+        actionLabel: `Ver Tabernáculo unificado en 3D`,
+        actionItem: `overview`
+      }
+    ];
+
+    const PRAYER_NOTES = [
+      `Comienza por lo visible: rinde tus hábitos, palabras y decisiones prácticas en el Altar del Sacrificio y busca la limpieza de la Palabra en el Lavacro.`,
+      `Entrega tu mundo interior: pide a Dios la luz de Su Palabra, el alimento diario en Cristo y un corazón constante en oración.`,
+      `Acércate con confianza por el camino que Jesús abrió al rasgar el velo; Su Espíritu habita en quienes le aman.`,
+      `No fragmentes tu fe entre lo externo y lo interno: espíritu, alma y cuerpo unidos para honrar al Señor.`
+    ];
+
+    // =========================================================================
+    // 2. BUILD SCROLLY STEPS IN DOM
+    // =========================================================================
+    const stepsEl = document.getElementById(`steps`);
+    if (stepsEl) {
+      STEPS.forEach((s, i) => {
+        let extraHtml = ``;
+        if (s.verse) {
+          extraHtml += `<div><span class="badge">${s.verse}</span></div>`;
+        }
+        if (s.reflection) {
+          extraHtml += `<div class="reflection-callout"><strong>Pregunta para reflexionar</strong>${s.reflection}</div>`;
+        }
+        if (s.furnishings && s.furnishings.length) {
+          extraHtml += `<div class="furniture-list">` + s.furnishings.map((f) =>
+            `<div class="furniture-item">` +
+              `<div class="furniture-item-top">` +
+                `<span class="furniture-name">${f.name}</span>` +
+                `<div style="display:flex;gap:var(--space-xs);align-items:center;flex-wrap:wrap;">` +
+                  `<span class="badge">${f.verse}</span>` +
+                  `<button type="button" class="btn btn-sm" onclick="focusItem('${f.id}')">Enfocar 3D</button>` +
+                `</div>` +
+              `</div>` +
+              `<p style="font-size:0.93rem;">${f.text}</p>` +
+            `</div>`
+          ).join(``) + `</div>`;
+        }
+        if (s.actionLabel) {
+          const clickAttr = s.toggleVeilAction ? `toggleVeil()` : `focusItem('${s.actionItem}')`;
+          extraHtml += `<div style="margin-top:var(--space-xs);">` +
+            `<button type="button" class="btn btn-sm" onclick="${clickAttr}">${s.actionLabel}</button>` +
+          `</div>`;
+        }
+
+        stepsEl.insertAdjacentHTML(`beforeend`,
+          `<div class="step" data-step="${i}">` +
+            `<article class="step-card">` +
+              `<div class="step-meta">` +
+                `<span class="badge badge-brass">${s.badge}</span>` +
+                `<span class="coord-label" style="color:var(--on-surface-variant);">Paso ${i + 1} / ${STEPS.length}</span>` +
+              `</div>` +
+              `<h3>${s.title}</h3>` +
+              `<p>${s.body}</p>` +
+              extraHtml +
+            `</article>` +
+          `</div>`
+        );
+      });
+    }
+
+    // =========================================================================
+    // 3. INTERACTIVE 3D TABERNACLE ENGINE (Three.js)
+    // =========================================================================
+    const appState = {
+      activeStep: 0,
+      selectedItem: `overview`,
+      veilTorn: false,
+      cutaway: true,
+      veilOpenProgress: 0,
+      cutawayOpacity: 0.22,
+      webglReady: false,
+      currentPrayer: 0
+    };
+
+    const camCurrent = { theta: 0.72, phi: 0.92, radius: 19.5, target: new THREE.Vector3(-0.8, 0.9, 0) };
+    const camTarget = { theta: 0.72, phi: 0.92, radius: 19.5, target: new THREE.Vector3(-0.8, 0.9, 0) };
+
+    let scene, camera, renderer, raycaster;
+    let pointerDownPos = { x: 0, y: 0 };
+    let isDragging = false;
+    let lastPointer = { x: 0, y: 0 };
+    const hitMeshes = [];
+    const flameMeshes = [];
+    const smokeParticles = [];
+    const gloryMotes = [];
+    let selectionRing = null;
+    let leftVeil = null;
+    let rightVeil = null;
+    let veilBeam = null;
+    let gloryLight = null;
+    let waterRipples = [];
+    const wallMaterials = [];
+    const courtyardCurtainMats = [];
+    let animClock = 0;
+
+    function init3DScene() {
+      const canvas = document.getElementById(`tabernacle-canvas`);
+      const well = document.getElementById(`canvas-well`);
+      const fallback = document.getElementById(`webgl-fallback`);
+      if (!canvas || !well || typeof THREE === `undefined`) {
+        if (fallback) fallback.classList.add(`is-visible`);
+        return;
+      }
+
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: `high-performance` });
+      } catch (err) {
+        if (fallback) fallback.classList.add(`is-visible`);
+        return;
+      }
+
+      appState.webglReady = true;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x0a101d, 0.018);
+
+      camera = new THREE.PerspectiveCamera(42, well.clientWidth / Math.max(well.clientHeight, 1), 0.1, 120);
+      raycaster = new THREE.Raycaster();
+
+      // Lighting: Nocturnal moonlight + warm sanctuary accents
+      const hemi = new THREE.HemisphereLight(0x8bb6e8, 0x161d2e, 0.55);
+      scene.add(hemi);
+
+      const moonDir = new THREE.DirectionalLight(0xcbdcf5, 0.75);
+      moonDir.position.set(12, 18, 10);
+      moonDir.castShadow = true;
+      moonDir.shadow.mapSize.width = 1024;
+      moonDir.shadow.mapSize.height = 1024;
+      moonDir.shadow.camera.near = 2;
+      moonDir.shadow.camera.far = 45;
+      moonDir.shadow.camera.left = -14;
+      moonDir.shadow.camera.right = 14;
+      moonDir.shadow.camera.top = 12;
+      moonDir.shadow.camera.bottom = -12;
+      scene.add(moonDir);
+
+      // Materials
+      const matGround = new THREE.MeshStandardMaterial({ color: 0x0f1829, roughness: 0.92, metalness: 0.05 });
+      const matFloorCourt = new THREE.MeshStandardMaterial({ color: 0x152035, roughness: 0.85, metalness: 0.08 });
+      const matFloorHoly = new THREE.MeshStandardMaterial({ color: 0x1c273f, roughness: 0.7, metalness: 0.15 });
+      const matBronze = new THREE.MeshStandardMaterial({ color: 0xb6723b, roughness: 0.34, metalness: 0.78 });
+      const matDarkBronze = new THREE.MeshStandardMaterial({ color: 0x694225, roughness: 0.5, metalness: 0.7 });
+      const matGold = new THREE.MeshStandardMaterial({ color: 0xe6b65c, roughness: 0.25, metalness: 0.88, emissive: 0x2b1a04, emissiveIntensity: 0.35 });
+      const matBread = new THREE.MeshStandardMaterial({ color: 0xd9a154, roughness: 0.72, metalness: 0.05 });
+      const matLinen = new THREE.MeshStandardMaterial({ color: 0xe8e0d0, roughness: 0.85, metalness: 0.02, transparent: true, opacity: 0.34, side: THREE.DoubleSide });
+      courtyardCurtainMats.push(matLinen);
+
+      const matGate = new THREE.MeshStandardMaterial({ color: 0x5c7ec2, roughness: 0.75, transparent: true, opacity: 0.65, side: THREE.DoubleSide });
+      const matTentWall = new THREE.MeshStandardMaterial({ color: 0xc99c4c, roughness: 0.45, metalness: 0.6, transparent: true, opacity: 0.18, side: THREE.DoubleSide });
+      wallMaterials.push(matTentWall);
+
+      const matTentRoof = new THREE.MeshStandardMaterial({ color: 0x232d45, roughness: 0.85, transparent: true, opacity: 0.14, side: THREE.DoubleSide });
+      wallMaterials.push(matTentRoof);
+
+      // Ground & sacred platform
+      const ground = new THREE.Mesh(new THREE.CircleGeometry(36, 48), matGround);
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const courtBase = new THREE.Mesh(new THREE.BoxGeometry(20.6, 0.12, 11.4), matFloorCourt);
+      courtBase.position.set(0.5, 0.06, 0);
+      courtBase.receiveShadow = true;
+      scene.add(courtBase);
+
+      const holyBase = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.22, 5.4), matFloorHoly);
+      holyBase.position.set(-3.5, 0.11, 0);
+      holyBase.receiveShadow = true;
+      scene.add(holyBase);
+
+      // Subtle architectural grid lines on court
+      const gridHelper = new THREE.GridHelper(32, 32, 0x263859, 0x162238);
+      gridHelper.position.y = 0.02;
+      scene.add(gridHelper);
+
+      // -----------------------------------------------------------------------
+      // ZONE 1: OUTER COURT PERIMETER (ATRIO)
+      // -----------------------------------------------------------------------
+      const postGeo = new THREE.CylinderGeometry(0.055, 0.075, 2.0, 8);
+      const baseGeo = new THREE.CylinderGeometry(0.11, 0.13, 0.14, 10);
+      function addPost(x, z) {
+        const p = new THREE.Mesh(postGeo, matBronze);
+        p.position.set(x, 1.05, z);
+        p.castShadow = true;
+        scene.add(p);
+        const b = new THREE.Mesh(baseGeo, matDarkBronze);
+        b.position.set(x, 0.15, z);
+        scene.add(b);
+      }
+
+      // North & South posts (X from -9.5 to +10.5)
+      for (let x = -9.5; x <= 10.5; x += 2.0) {
+        addPost(x, -5.5);
+        addPost(x, 5.5);
+      }
+      // West posts
+      for (let z = -3.5; z <= 3.5; z += 2.0) {
+        addPost(-9.5, z);
+      }
+      // East posts leaving central gate open
+      addPost(10.5, -3.5);
+      addPost(10.5, -1.8);
+      addPost(10.5, 1.8);
+      addPost(10.5, 3.5);
+
+      // Courtyard linen walls
+      const wallN = new THREE.Mesh(new THREE.PlaneGeometry(20, 1.85), matLinen);
+      wallN.position.set(0.5, 1.05, -5.5);
+      scene.add(wallN);
+
+      const wallS = new THREE.Mesh(new THREE.PlaneGeometry(20, 1.85), matLinen);
+      wallS.position.set(0.5, 1.05, 5.5);
+      scene.add(wallS);
+
+      const wallW = new THREE.Mesh(new THREE.PlaneGeometry(11, 1.85), matLinen);
+      wallW.rotation.y = Math.PI / 2;
+      wallW.position.set(-9.5, 1.05, 0);
+      scene.add(wallW);
+
+      // East walls flanking the gate
+      const wallEN = new THREE.Mesh(new THREE.PlaneGeometry(3.7, 1.85), matLinen);
+      wallEN.rotation.y = Math.PI / 2;
+      wallEN.position.set(10.5, 1.05, -3.65);
+      scene.add(wallEN);
+
+      const wallES = new THREE.Mesh(new THREE.PlaneGeometry(3.7, 1.85), matLinen);
+      wallES.rotation.y = Math.PI / 2;
+      wallES.position.set(10.5, 1.05, 3.65);
+      scene.add(wallES);
+
+      // Gate banner
+      const gateArch = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 1.85), matGate);
+      gateArch.rotation.y = Math.PI / 2;
+      gateArch.position.set(10.5, 1.05, 0);
+      gateArch.material.opacity = 0.28;
+      scene.add(gateArch);
+
+      // -----------------------------------------------------------------------
+      // ITEM 1: ALTAR DEL SACRIFICIO (X = +6.8, Z = 0)
+      // -----------------------------------------------------------------------
+      const altarGroup = new THREE.Group();
+      altarGroup.position.set(6.8, 0.12, 0);
+      const altarStep = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.2, 2.5), matDarkBronze);
+      altarStep.position.y = 0.1;
+      altarStep.receiveShadow = true;
+      altarGroup.add(altarStep);
+
+      const altarBody = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.1, 1.9), matBronze);
+      altarBody.position.y = 0.72;
+      altarBody.castShadow = true;
+      altarBody.receiveShadow = true;
+      altarGroup.add(altarBody);
+
+      // Horns on 4 corners
+      const hornGeo = new THREE.ConeGeometry(0.11, 0.34, 8);
+      [[-0.86, -0.86], [0.86, -0.86], [-0.86, 0.86], [0.86, 0.86]].forEach(([hx, hz]) => {
+        const horn = new THREE.Mesh(hornGeo, matBronze);
+        horn.position.set(hx, 1.4, hz);
+        altarGroup.add(horn);
+      });
+
+      // Glowing ember bed + animated flame tongues
+      const emberMat = new THREE.MeshStandardMaterial({ color: 0xff5a20, emissive: 0xff4510, emissiveIntensity: 1.8, roughness: 0.6 });
+      const emberBed = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.1, 1.45), emberMat);
+      emberBed.position.y = 1.28;
+      altarGroup.add(emberBed);
+
+      const flameMat = new THREE.MeshBasicMaterial({ color: 0xffa63d, transparent: true, opacity: 0.88 });
+      for (let f = 0; f < 5; f++) {
+        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 7), flameMat);
+        fl.position.set((Math.random() - 0.5) * 0.8, 1.55, (Math.random() - 0.5) * 0.8);
+        fl.userData.baseY = 1.52;
+        fl.userData.phase = f * 1.3;
+        altarGroup.add(fl);
+        flameMeshes.push(fl);
+      }
+
+      const altarLight = new THREE.PointLight(0xff7d3b, 3.2, 8.5);
+      altarLight.position.set(0, 2.1, 0);
+      altarGroup.add(altarLight);
+
+      const altarHit = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 2.6), new THREE.MeshBasicMaterial({ visible: false }));
+      altarHit.position.y = 1.0;
+      altarHit.userData.itemId = `altar-sacrificio`;
+      altarGroup.add(altarHit);
+      hitMeshes.push(altarHit);
+      scene.add(altarGroup);
+
+      // -----------------------------------------------------------------------
+      // ITEM 2: LAVACRO DE BRONCE (X = +3.2, Z = 0)
+      // -----------------------------------------------------------------------
+      const laverGroup = new THREE.Group();
+      laverGroup.position.set(3.2, 0.12, 0);
+
+      const laverPoints = [
+        new THREE.Vector2(0.0, 0.0),
+        new THREE.Vector2(0.65, 0.0),
+        new THREE.Vector2(0.55, 0.16),
+        new THREE.Vector2(0.24, 0.35),
+        new THREE.Vector2(0.22, 0.85),
+        new THREE.Vector2(0.88, 1.05),
+        new THREE.Vector2(0.98, 1.32),
+        new THREE.Vector2(0.90, 1.35),
+        new THREE.Vector2(0.78, 1.12),
+        new THREE.Vector2(0.0, 1.06)
+      ];
+      const laverMesh = new THREE.Mesh(new THREE.LatheGeometry(laverPoints, 28), matBronze);
+      laverMesh.castShadow = true;
+      laverGroup.add(laverMesh);
+
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: 0x5ab8e8,
+        emissive: 0x164c70,
+        emissiveIntensity: 0.7,
+        roughness: 0.1,
+        metalness: 0.6
+      });
+      const waterDisc = new THREE.Mesh(new THREE.CircleGeometry(0.84, 28), waterMat);
+      waterDisc.rotation.x = -Math.PI / 2;
+      waterDisc.position.y = 1.24;
+      laverGroup.add(waterDisc);
+
+      // Subtle animated ripple rings
+      for (let r = 0; r < 2; r++) {
+        const rip = new THREE.Mesh(
+          new THREE.RingGeometry(0.22, 0.26, 24),
+          new THREE.MeshBasicMaterial({ color: 0xa6defa, transparent: true, opacity: 0.6, side: THREE.DoubleSide })
+        );
+        rip.rotation.x = -Math.PI / 2;
+        rip.position.y = 1.25;
+        rip.userData.phase = r * Math.PI;
+        laverGroup.add(rip);
+        waterRipples.push(rip);
+      }
+
+      const laverLight = new THREE.PointLight(0x7cc4e8, 1.8, 5.5);
+      laverLight.position.set(0, 2.0, 0);
+      laverGroup.add(laverLight);
+
+      const laverHit = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 1.8, 12), new THREE.MeshBasicMaterial({ visible: false }));
+      laverHit.position.y = 0.9;
+      laverHit.userData.itemId = `lavacro`;
+      laverGroup.add(laverHit);
+      hitMeshes.push(laverHit);
+      scene.add(laverGroup);
+
+      // -----------------------------------------------------------------------
+      // ZONE 2 & 3: THE SANCTUARY STRUCTURE (LUGAR SANTO + SANTÍSIMO)
+      // -----------------------------------------------------------------------
+      const frameGroup = new THREE.Group();
+      const pillarGeo = new THREE.BoxGeometry(0.14, 3.2, 0.14);
+      for (let x = -7.5; x <= 0.5; x += 1.6) {
+        const pN = new THREE.Mesh(pillarGeo, matGold);
+        pN.position.set(x, 1.72, -2.6);
+        frameGroup.add(pN);
+        const pS = new THREE.Mesh(pillarGeo, matGold);
+        pS.position.set(x, 1.72, 2.6);
+        frameGroup.add(pS);
+      }
+      // West end pillars
+      [-1.3, 0, 1.3].forEach((z) => {
+        const pW = new THREE.Mesh(pillarGeo, matGold);
+        pW.position.set(-7.5, 1.72, z);
+        frameGroup.add(pW);
+      });
+      // East entrance pillars (5 pillars)
+      [-2.0, -1.0, 0, 1.0, 2.0].forEach((z) => {
+        const pE = new THREE.Mesh(pillarGeo, matGold);
+        pE.position.set(0.5, 1.72, z);
+        frameGroup.add(pE);
+      });
+
+      // Top ridge beams
+      const beamTopN = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.14, 0.16), matGold);
+      beamTopN.position.set(-3.5, 3.32, -2.6);
+      frameGroup.add(beamTopN);
+      const beamTopS = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.14, 0.16), matGold);
+      beamTopS.position.set(-3.5, 3.32, 2.6);
+      frameGroup.add(beamTopS);
+
+      // Translucent walls & roof (controlled by Cutaway toggle)
+      const sWallN = new THREE.Mesh(new THREE.PlaneGeometry(8.0, 3.15), matTentWall);
+      sWallN.position.set(-3.5, 1.75, -2.6);
+      frameGroup.add(sWallN);
+      const sWallS = new THREE.Mesh(new THREE.PlaneGeometry(8.0, 3.15), matTentWall);
+      sWallS.position.set(-3.5, 1.75, 2.6);
+      frameGroup.add(sWallS);
+      const sWallW = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 3.15), matTentWall);
+      sWallW.rotation.y = Math.PI / 2;
+      sWallW.position.set(-7.5, 1.75, 0);
+      frameGroup.add(sWallW);
+      const sRoof = new THREE.Mesh(new THREE.PlaneGeometry(8.1, 5.25), matTentRoof);
+      sRoof.rotation.x = Math.PI / 2;
+      sRoof.position.set(-3.5, 3.34, 0);
+      frameGroup.add(sRoof);
+
+      scene.add(frameGroup);
+
+      // -----------------------------------------------------------------------
+      // ITEM 3: CANDELABRO DE ORO / MENORAH (X = -1.7, Z = +1.4)
+      // -----------------------------------------------------------------------
+      const menorahGroup = new THREE.Group();
+      menorahGroup.position.set(-1.7, 0.22, 1.4);
+
+      const mBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.36, 0.16, 16), matGold);
+      mBase.position.y = 0.08;
+      menorahGroup.add(mBase);
+
+      const mStem = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 1.45, 12), matGold);
+      mStem.position.y = 0.8;
+      menorahGroup.add(mStem);
+
+      // 3 curved pairs of branches
+      [0.24, 0.42, 0.60].forEach((offsetZ, idx) => {
+        const yStart = 0.55 + idx * 0.16;
+        const yEnd = 1.52;
+        [-1, 1].forEach((dir) => {
+          const curve = new THREE.QuadraticBezierCurve3(
+            new THREE.Vector3(0, yStart, 0),
+            new THREE.Vector3(0, yStart + 0.1, dir * offsetZ),
+            new THREE.Vector3(0, yEnd, dir * offsetZ)
+          );
+          const branch = new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.032, 8, false), matGold);
+          menorahGroup.add(branch);
+        });
+      });
+
+      // 7 lamps + glowing flames
+      const lampOffsets = [-0.60, -0.42, -0.24, 0, 0.24, 0.42, 0.60];
+      const mFlameMat = new THREE.MeshBasicMaterial({ color: 0xffe28a });
+      lampOffsets.forEach((zOff, idx) => {
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.035, 0.09, 10), matGold);
+        cup.position.set(0, 1.55, zOff);
+        menorahGroup.add(cup);
+
+        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.16, 8), mFlameMat);
+        fl.position.set(0, 1.66, zOff);
+        fl.userData.baseY = 1.66;
+        fl.userData.phase = idx * 0.9;
+        menorahGroup.add(fl);
+        flameMeshes.push(fl);
+      });
+
+      const menorahLight = new THREE.PointLight(0xffcb66, 2.8, 6.8);
+      menorahLight.position.set(0, 1.85, 0);
+      menorahGroup.add(menorahLight);
+
+      const menorahHit = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.9, 1.55), new THREE.MeshBasicMaterial({ visible: false }));
+      menorahHit.position.y = 0.95;
+      menorahHit.userData.itemId = `candelabro`;
+      menorahGroup.add(menorahHit);
+      hitMeshes.push(menorahHit);
+      scene.add(menorahGroup);
+
+      // -----------------------------------------------------------------------
+      // ITEM 4: MESA DEL PAN DE LA PROPOSICIÓN (X = -1.7, Z = -1.4)
+      // -----------------------------------------------------------------------
+      const tableGroup = new THREE.Group();
+      tableGroup.position.set(-1.7, 0.22, -1.4);
+
+      const tTop = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.1, 0.68), matGold);
+      tTop.position.y = 0.88;
+      tTop.castShadow = true;
+      tableGroup.add(tTop);
+
+      const tLegGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.88, 8);
+      [[-0.48, -0.25], [0.48, -0.25], [-0.48, 0.25], [0.48, 0.25]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(tLegGeo, matGold);
+        leg.position.set(lx, 0.44, lz);
+        tableGroup.add(leg);
+      });
+
+      // Two stacks of 6 loaves (12 loaves total)
+      const loafGeo = new THREE.CylinderGeometry(0.14, 0.15, 0.045, 14);
+      [-0.24, 0.24].forEach((bx) => {
+        for (let l = 0; l < 6; l++) {
+          const loaf = new THREE.Mesh(loafGeo, matBread);
+          loaf.position.set(bx, 0.96 + l * 0.048, 0);
+          tableGroup.add(loaf);
+        }
+      });
+
+      const tableHit = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.45, 0.95), new THREE.MeshBasicMaterial({ visible: false }));
+      tableHit.position.y = 0.72;
+      tableHit.userData.itemId = `mesa-pan`;
+      tableGroup.add(tableHit);
+      hitMeshes.push(tableHit);
+      scene.add(tableGroup);
+
+      // -----------------------------------------------------------------------
+      // ITEM 5: ALTAR DEL INCIENSO (X = -3.4, Z = 0)
+      // -----------------------------------------------------------------------
+      const incenseGroup = new THREE.Group();
+      incenseGroup.position.set(-3.4, 0.22, 0);
+
+      const iBody = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.08, 0.62), matGold);
+      iBody.position.y = 0.54;
+      iBody.castShadow = true;
+      incenseGroup.add(iBody);
+
+      const iTop = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.09, 0.7), matGold);
+      iTop.position.y = 1.1;
+      incenseGroup.add(iTop);
+
+      [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]].forEach(([hx, hz]) => {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.18, 6), matGold);
+        horn.position.set(hx, 1.22, hz);
+        incenseGroup.add(horn);
+      });
+
+      const censer = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.1, 14), emberMat);
+      censer.position.y = 1.17;
+      incenseGroup.add(censer);
+
+      // Rising incense wisps
+      const smokeMat = new THREE.MeshBasicMaterial({ color: 0xdfe8f7, transparent: true, opacity: 0.35 });
+      for (let s = 0; s < 10; s++) {
+        const sp = new THREE.Mesh(new THREE.SphereGeometry(0.08 + (s % 3) * 0.03, 8, 8), smokeMat.clone());
+        sp.userData.offset = s * 0.38;
+        sp.userData.xDrift = (Math.random() - 0.5) * 0.16;
+        sp.userData.zDrift = (Math.random() - 0.5) * 0.16;
+        incenseGroup.add(sp);
+        smokeParticles.push(sp);
+      }
+
+      const incenseHit = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.65, 0.95), new THREE.MeshBasicMaterial({ visible: false }));
+      incenseHit.position.y = 0.85;
+      incenseHit.userData.itemId = `altar-incienso`;
+      incenseGroup.add(incenseHit);
+      hitMeshes.push(incenseHit);
+      scene.add(incenseGroup);
+
+      // -----------------------------------------------------------------------
+      // ITEM 6: EL VELO (X = -4.2, Z = 0) — Two parting halves
+      // -----------------------------------------------------------------------
+      const veilGroup = new THREE.Group();
+      veilGroup.position.set(-4.2, 0.22, 0);
+
+      // 4 golden veil pillars
+      [-2.1, -0.7, 0.7, 2.1].forEach((vz) => {
+        const vp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.05, 10), matGold);
+        vp.position.set(0, 1.52, vz);
+        veilGroup.add(vp);
+      });
+
+      const matVeil = new THREE.MeshStandardMaterial({
+        color: 0x385796,
+        emissive: 0x162447,
+        emissiveIntensity: 0.45,
+        roughness: 0.72,
+        metalness: 0.15,
+        transparent: true,
+        opacity: 0.88,
+        side: THREE.DoubleSide
+      });
+
+      // Left & Right curtains pivot from outer edges
+      leftVeil = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 2.95), matVeil);
+      leftVeil.rotation.y = Math.PI / 2;
+      leftVeil.position.set(0, 1.5, -1.275);
+      veilGroup.add(leftVeil);
+
+      rightVeil = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 2.95), matVeil);
+      rightVeil.rotation.y = Math.PI / 2;
+      rightVeil.position.set(0, 1.5, 1.275);
+      veilGroup.add(rightVeil);
+
+      // Divine light rays streaming through when torn
+      const beamMat = new THREE.MeshBasicMaterial({
+        color: 0xf7cf79,
+        transparent: true,
+        opacity: 0.0,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      veilBeam = new THREE.Mesh(new THREE.ConeGeometry(1.9, 5.0, 24, 1, true), beamMat);
+      veilBeam.rotation.z = -Math.PI / 2;
+      veilBeam.position.set(2.3, 1.45, 0);
+      veilGroup.add(veilBeam);
+
+      const veilHit = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.9, 4.6), new THREE.MeshBasicMaterial({ visible: false }));
+      veilHit.position.y = 1.45;
+      veilHit.userData.itemId = `velo`;
+      veilGroup.add(veilHit);
+      hitMeshes.push(veilHit);
+      scene.add(veilGroup);
+
+      // -----------------------------------------------------------------------
+      // ITEM 7: ARCA DEL PACTO, PROPICIATORIO & PRESENCIA (X = -6.0, Z = 0)
+      // -----------------------------------------------------------------------
+      const arkGroup = new THREE.Group();
+      arkGroup.position.set(-6.0, 0.22, 0);
+
+      const arkBox = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.78, 1.65), matGold);
+      arkBox.position.y = 0.42;
+      arkBox.castShadow = true;
+      arkGroup.add(arkBox);
+
+      // Crown molding & Mercy Seat lid
+      const mercySeat = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.1, 1.76), matGold);
+      mercySeat.position.y = 0.84;
+      arkGroup.add(mercySeat);
+
+      // Carrying poles
+      const poleGeo = new THREE.CylinderGeometry(0.032, 0.032, 2.45, 8);
+      [-0.56, 0.56].forEach((px) => {
+        const pole = new THREE.Mesh(poleGeo, matGold);
+        pole.rotation.x = Math.PI / 2;
+        pole.position.set(px, 0.36, 0);
+        arkGroup.add(pole);
+      });
+
+      // Two stylized Cherubim with overarching wings
+      [-0.58, 0.58].forEach((cz) => {
+        const dir = cz < 0 ? 1 : -1;
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 0.48, 10), matGold);
+        body.position.set(0, 1.12, cz);
+        arkGroup.add(body);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), matGold);
+        head.position.set(0, 1.42, cz);
+        arkGroup.add(head);
+
+        const wingCurve = new THREE.QuadraticBezierCurve3(
+          new THREE.Vector3(0, 1.25, cz),
+          new THREE.Vector3(0, 1.68, cz + dir * 0.24),
+          new THREE.Vector3(0, 1.56, cz + dir * 0.52)
+        );
+        const wingL = new THREE.Mesh(new THREE.TubeGeometry(wingCurve, 10, 0.055, 6, false), matGold);
+        wingL.position.x = -0.1;
+        arkGroup.add(wingL);
+
+        const wingR = wingL.clone();
+        wingR.position.x = 0.1;
+        arkGroup.add(wingR);
+      });
+
+      // Shekinah glory pillar + floating golden motes
+      const gloryPillar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.45, 0.18, 2.35, 20, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xf7cf79, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false })
+      );
+      gloryPillar.position.y = 2.05;
+      arkGroup.add(gloryPillar);
+
+      const moteMat = new THREE.MeshBasicMaterial({ color: 0xfff0b8, transparent: true, opacity: 0.85 });
+      for (let m = 0; m < 18; m++) {
+        const mote = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 6), moteMat);
+        mote.userData.angle = (m / 18) * Math.PI * 2;
+        mote.userData.radius = 0.18 + (m % 4) * 0.12;
+        mote.userData.yBase = 1.15 + (m % 6) * 0.3;
+        mote.userData.speed = 0.5 + (m % 3) * 0.25;
+        arkGroup.add(mote);
+        gloryMotes.push(mote);
+      }
+
+      gloryLight = new THREE.PointLight(0xffd778, 4.2, 10.0);
+      gloryLight.position.set(0, 1.85, 0);
+      arkGroup.add(gloryLight);
+
+      const arkHit = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.2, 2.1), new THREE.MeshBasicMaterial({ visible: false }));
+      arkHit.position.y = 1.05;
+      arkHit.userData.itemId = `arca`;
+      arkGroup.add(arkHit);
+      hitMeshes.push(arkHit);
+      scene.add(arkGroup);
+
+      // Selection ring on floor
+      selectionRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.05, 1.22, 36),
+        new THREE.MeshBasicMaterial({ color: 0xdfaa5b, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+      );
+      selectionRing.rotation.x = -Math.PI / 2;
+      selectionRing.position.y = 0.24;
+      selectionRing.visible = false;
+      scene.add(selectionRing);
+
+      // -----------------------------------------------------------------------
+      // ORBIT, ZOOM & RAYCAST POINTER EVENTS
+      // -----------------------------------------------------------------------
+      well.addEventListener(`pointerdown`, (e) => {
+        if (e.target.closest(`.preset-pill`)) return;
+        isDragging = true;
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+        lastPointer = { x: e.clientX, y: e.clientY };
+        well.setPointerCapture(e.pointerId);
+      });
+
+      well.addEventListener(`pointermove`, (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - lastPointer.x;
+        const dy = e.clientY - lastPointer.y;
+        lastPointer = { x: e.clientX, y: e.clientY };
+
+        camTarget.theta -= dx * 0.0075;
+        camTarget.phi = Math.max(0.28, Math.min(1.42, camTarget.phi - dy * 0.0065));
+      });
+
+      well.addEventListener(`pointerup`, (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        if (dist < 6) {
+          handleCanvasTap(e.clientX, e.clientY);
+        }
+      });
+
+      well.addEventListener(`wheel`, (e) => {
+        e.preventDefault();
+        camTarget.radius = Math.max(4.0, Math.min(28.0, camTarget.radius + e.deltaY * 0.012));
+      }, { passive: false });
+
+      resizeRenderer();
+      window.addEventListener(`resize`, resizeRenderer);
+      animate3D();
+    }
+
+    function handleCanvasTap(clientX, clientY) {
+      if (!raycaster || !camera || !renderer) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      const ndc = new THREE.Vector2(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1
+      );
+      raycaster.setFromCamera(ndc, camera);
+      const hits = raycaster.intersectObjects(hitMeshes, false);
+      if (hits.length > 0) {
+        const hitId = hits[0].object.userData.itemId;
+        if (hitId) focusItem(hitId);
+      }
+    }
+
+    function resizeRenderer() {
+      const well = document.getElementById(`canvas-well`);
+      if (!well || !renderer || !camera) return;
+      const w = well.clientWidth;
+      const h = Math.max(well.clientHeight, 240);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+      animClock += 0.016;
+
+      // Smooth damped camera interpolation
+      const damp = 0.08;
+      camCurrent.theta += (camTarget.theta - camCurrent.theta) * damp;
+      camCurrent.phi += (camTarget.phi - camCurrent.phi) * damp;
+      camCurrent.radius += (camTarget.radius - camCurrent.radius) * damp;
+      camCurrent.target.lerp(camTarget.target, damp);
+
+      const sinPhi = Math.sin(camCurrent.phi);
+      camera.position.set(
+        camCurrent.target.x + camCurrent.radius * sinPhi * Math.cos(camCurrent.theta),
+        camCurrent.target.y + camCurrent.radius * Math.cos(camCurrent.phi),
+        camCurrent.target.z + camCurrent.radius * sinPhi * Math.sin(camCurrent.theta)
+      );
+      camera.lookAt(camCurrent.target);
+
+      // Animate flames
+      flameMeshes.forEach((fl) => {
+        const t = animClock * 6.5 + fl.userData.phase;
+        fl.scale.y = 0.85 + Math.sin(t) * 0.25;
+        fl.position.y = fl.userData.baseY + Math.sin(t * 0.8) * 0.03;
+      });
+
+      // Animate water ripples
+      waterRipples.forEach((rip) => {
+        const phase = (animClock * 0.7 + rip.userData.phase) % 2.4;
+        const sc = 0.5 + phase * 1.1;
+        rip.scale.set(sc, sc, 1);
+        rip.material.opacity = Math.max(0, 0.55 - phase * 0.23);
+      });
+
+      // Animate rising incense smoke
+      smokeParticles.forEach((sp) => {
+        const cycle = (animClock * 0.42 + sp.userData.offset) % 2.2;
+        sp.position.set(
+          sp.userData.xDrift * cycle,
+          1.26 + cycle * 0.85,
+          sp.userData.zDrift * cycle
+        );
+        sp.scale.setScalar(0.6 + cycle * 0.55);
+        sp.material.opacity = Math.max(0, 0.4 - cycle * 0.18);
+      });
+
+      // Animate Shekinah glory motes & light pulse
+      gloryMotes.forEach((m) => {
+        const a = m.userData.angle + animClock * m.userData.speed;
+        m.position.set(
+          Math.cos(a) * m.userData.radius,
+          m.userData.yBase + Math.sin(animClock * 1.5 + m.userData.angle) * 0.16,
+          Math.sin(a) * m.userData.radius
+        );
+      });
+      if (gloryLight) {
+        gloryLight.intensity = (appState.veilTorn ? 5.6 : 3.6) + Math.sin(animClock * 2.2) * 0.45;
+      }
+
+      // Animate Veil parting ("El velo se rasgó")
+      const targetVeilOpen = appState.veilTorn ? 1 : 0;
+      appState.veilOpenProgress += (targetVeilOpen - appState.veilOpenProgress) * 0.08;
+      if (leftVeil && rightVeil) {
+        const shift = appState.veilOpenProgress * 1.15;
+        const scaleX = Math.max(0.18, 1 - appState.veilOpenProgress * 0.72);
+        leftVeil.scale.x = scaleX;
+        rightVeil.scale.x = scaleX;
+        leftVeil.position.z = -1.275 - shift * 0.85;
+        rightVeil.position.z = 1.275 + shift * 0.85;
+      }
+      if (veilBeam) {
+        veilBeam.material.opacity = appState.veilOpenProgress * 0.14;
+      }
+
+      // Animate cutaway opacity
+      const targetWallOp = appState.cutaway ? 0.12 : 0.72;
+      appState.cutawayOpacity += (targetWallOp - appState.cutawayOpacity) * 0.1;
+      wallMaterials.forEach((m) => { m.opacity = appState.cutawayOpacity; });
+      courtyardCurtainMats.forEach((m) => { m.opacity = appState.cutaway ? 0.28 : 0.62; });
+
+      // Selection ring pulse
+      if (selectionRing && selectionRing.visible) {
+        const pulse = 1 + Math.sin(animClock * 3.5) * 0.07;
+        selectionRing.scale.set(pulse, pulse, 1);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 4. UI STATE SYNC & INTERACTIVE HANDLERS (hoisted functions)
+    // =========================================================================
+    function setCameraGoal(camObj) {
+      if (!camObj) return;
+      camTarget.theta = camObj.theta;
+      camTarget.phi = camObj.phi;
+      camTarget.radius = camObj.radius;
+      camTarget.target.set(camObj.target[0], camObj.target[1], camObj.target[2]);
+    }
+
+    function updateInspector(itemId) {
+      const data = ITEMS[itemId] || ITEMS.overview;
+      appState.selectedItem = data.id;
+
+      const zEl = document.getElementById(`inspector-zone`);
+      const tEl = document.getElementById(`inspector-title`);
+      const vEl = document.getElementById(`inspector-verse`);
+      const dEl = document.getElementById(`inspector-desc`);
+
+      if (zEl) zEl.textContent = data.zone;
+      if (tEl) tEl.textContent = data.title;
+      if (vEl) vEl.textContent = data.verse;
+      if (dEl) dEl.textContent = data.desc;
+
+      if (selectionRing && appState.webglReady) {
+        if (data.id === `overview`) {
+          selectionRing.visible = false;
+        } else {
+          selectionRing.visible = true;
+          selectionRing.position.set(data.cam.target[0], 0.24, data.cam.target[2]);
+        }
+      }
+    }
+
+    function updateControlButtons() {
+      const veilBtn = document.getElementById(`btn-toggle-veil`);
+      const veilLabel = document.getElementById(`btn-veil-label`);
+      if (veilBtn) {
+        veilBtn.classList.toggle(`is-active`, appState.veilTorn);
+        veilBtn.setAttribute(`aria-pressed`, appState.veilTorn ? `true` : `false`);
+      }
+      if (veilLabel) {
+        veilLabel.textContent = appState.veilTorn ? `Velo rasgado` : `Rasgar el velo`;
+      }
+
+      const cutBtn = document.getElementById(`btn-toggle-cutaway`);
+      if (cutBtn) {
+        cutBtn.classList.toggle(`is-active`, appState.cutaway);
+        cutBtn.setAttribute(`aria-pressed`, appState.cutaway ? `true` : `false`);
+      }
+    }
+
+    function highlightPresetPill(presetKey) {
+      document.querySelectorAll(`.preset-pill`).forEach((btn) => {
+        btn.classList.toggle(`is-selected`, btn.dataset.preset === presetKey);
+      });
+    }
+
+    function focusItem(itemId) {
+      const item = ITEMS[itemId] || ITEMS.overview;
+      updateInspector(item.id);
+      setCameraGoal(item.cam);
+
+      // Automatically open veil if inspecting Ark or Veil
+      if (item.id === `arca` || item.id === `velo`) {
+        appState.veilTorn = true;
+        updateControlButtons();
+      }
+    }
+
+    function selectPreset(presetKey) {
+      const p = PRESETS[presetKey] || PRESETS.overview;
+      highlightPresetPill(presetKey);
+      const badge = document.getElementById(`hud-zone-badge`);
+      if (badge) badge.textContent = p.label;
+
+      if (typeof p.veil === `boolean`) appState.veilTorn = p.veil;
+      if (typeof p.cutaway === `boolean`) appState.cutaway = p.cutaway;
+      updateControlButtons();
+
+      const item = ITEMS[p.item] || ITEMS.overview;
+      updateInspector(item.id);
+      setCameraGoal(p.cam || item.cam);
+    }
+
+    function toggleVeil() {
+      appState.veilTorn = !appState.veilTorn;
+      updateControlButtons();
+      if (appState.veilTorn) {
+        updateInspector(`velo`);
+      }
+    }
+
+    function toggleCutaway() {
+      appState.cutaway = !appState.cutaway;
+      updateControlButtons();
+    }
+
+    function resetCameraView() {
+      selectPreset(`overview`);
+    }
+
+    function cycleItem(delta) {
+      const idx = ITEM_ORDER.indexOf(appState.selectedItem);
+      const nextIdx = (idx + delta + ITEM_ORDER.length) % ITEM_ORDER.length;
+      focusItem(ITEM_ORDER[nextIdx]);
+    }
+
+    function jumpToZone(presetKey) {
+      const targetEl = document.getElementById(`recorrido-3d`);
+      if (targetEl) targetEl.scrollIntoView({ behavior: `smooth` });
+      selectPreset(presetKey);
+    }
+
+    function focusPrayerLine(idx) {
+      appState.currentPrayer = idx;
+      document.querySelectorAll(`.prayer-line`).forEach((el, i) => {
+        el.classList.toggle(`is-focused`, i === idx);
+      });
+      const noteEl = document.getElementById(`prayer-reflection-note`);
+      if (noteEl && PRAYER_NOTES[idx]) {
+        noteEl.textContent = PRAYER_NOTES[idx];
+      }
+    }
+
+    function stepPrayer(delta) {
+      const next = (appState.currentPrayer + delta + PRAYER_NOTES.length) % PRAYER_NOTES.length;
+      focusPrayerLine(next);
+    }
+
+    function scrollBackTo3D() {
+      const el = document.getElementById(`recorrido-3d`);
+      if (el) el.scrollIntoView({ behavior: `smooth` });
+    }
+
+    // =========================================================================
+    // 5. SCROLLYTELLING RENDER & ENGINE
+    // =========================================================================
+    function renderGraphic(i) {
+      const step = STEPS[i];
+      if (!step) return;
+      appState.activeStep = i;
+
+      const coordEl = document.getElementById(`hud-step-coord`);
+      if (coordEl) coordEl.textContent = `Paso ${i + 1} / ${STEPS.length}`;
+
+      const badge = document.getElementById(`hud-zone-badge`);
+      if (badge && PRESETS[step.preset]) {
+        badge.textContent = PRESETS[step.preset].label;
+      }
+      highlightPresetPill(step.preset);
+
+      appState.veilTorn = Boolean(step.veil);
+      appState.cutaway = Boolean(step.cutaway);
+      updateControlButtons();
+
+      const item = ITEMS[step.item] || ITEMS.overview;
+      updateInspector(item.id);
+      setCameraGoal(step.camOverride || item.cam);
+    }
+
+    init3DScene();
+
+    const stepNodes = document.querySelectorAll(`.scrolly .step`);
+    function activate(i) {
+      stepNodes.forEach((n) => n.classList.remove(`is-active`));
+      if (stepNodes[i]) stepNodes[i].classList.add(`is-active`);
+      renderGraphic(i);
+    }
+
+    activate(0);
+
+    if (window.scrollama) {
+      const sc = scrollama();
+      sc.setup({ step: `.scrolly .step`, offset: 0.55 }).onStepEnter(({ index }) => activate(index));
+      window.addEventListener(`resize`, sc.resize);
+    } else {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) activate(Number(e.target.dataset.step));
+        });
+      }, { rootMargin: `-45% 0px -45% 0px`, threshold: 0 });
+      stepNodes.forEach((n) => io.observe(n));
+    }
+
+    if (window.lucide && typeof window.lucide.createIcons === `function`) {
+      window.lucide.createIcons();
+    }
+  </script>
+</body>
+</html>
